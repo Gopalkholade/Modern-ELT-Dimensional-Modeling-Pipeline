@@ -1,0 +1,30 @@
+name: dbt_project
+version: "0.1"
+config-version: 2
+
+profile: "snowflake"
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+shadowing:
+  individual_snapshot_models: false
+
+models:
+  raw_ecommerce:
+    materialization: view
+    enable_docs: true
+
+  analytics:
+    marts:
+      materialization: table
+      enable_docs: true
+    
+    intermediate:
+      materialization: ephemeral
+      enable_docs: true
+    
+    staging:
+      materialization: view
+      enable_docs: true

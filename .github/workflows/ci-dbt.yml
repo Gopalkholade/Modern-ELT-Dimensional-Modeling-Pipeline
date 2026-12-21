@@ -1,0 +1,27 @@
+name: dbt-ci
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  dbt-build-test:
+    runs-on: ubuntu-latest
+    env:
+      CI_PR_SCHEMA: "ci_PR_${{ github.event.pull_request.number }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install sqlfluff dbt-snowflake
+      - run: |
+          cd dbt_project
+          # Create ephemeral CI PR schema
+          export DBT_TARGET="${CI_PR_SCHEMA}"
+          dbt init
+          dbt seed
+          dbt deps
+      - run: sqlfluff lint models/ --dialect snowflake
+      - run: dbt build --target "${CI_PR_SCHEMA}"
+      - run: dbt test --target "${CI_PR_SCHEMA}"

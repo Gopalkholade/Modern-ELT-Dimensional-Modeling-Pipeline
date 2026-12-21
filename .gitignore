@@ -1,0 +1,44 @@
+# dbt Project
+dbt_project/target/
+dbt_project/db_modules/
+dbt_project/.git/
+
+# IDE and Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.local
+
+# Airflow
+airflow/airflow.db
+airflow/.airflow/
+
+# Snowflake/DBT Profiles (contains credentials)
+.dbt/
+profiles.yml
+
+# Media and Assets (large files)
+bi/assets/*
+!.bi/assets/.gitkeep
+
+# Execution outputs
+*.log
+run.log
+
+# Kubernetes
+.kube/
+
+# Guide documentation source materials (design specs, PRDs, flow diagrams - used to generate code, not part of runtime project)
+Guide/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+version: 2
+
+sources:
+  - name: raw_ecommerce
+    database: RAW
+    schema: ECOMMERCE
+    tables:
+      - name: raw_orders
+        columns:
+          - name: order_id
+            description: Unique order identifier
+          - name: customer_id
+            description: Unique customer identifier
+          - name: status
+            description: Order status (PENDING, SHIPPED, DELIVERED)
+          - name: order_total
+            description: Total order amount
+          - name: cdc_action
+            description: CDC action type (INSERT, UPDATE, DELETE)
+          - name: updated_at
+            description: Timestamp of last update
+
+      - name: raw_customers
+        columns:
+          - name: customer_id
+            description: Unique customer identifier
+          - name: email
+            description: Customer email address
+          - name: loyalty_tier
+            description: Customer loyalty tier (BRONZE, SILVER, GOLD, PLATINUM)
+          - name: region
+            description: Customer region
+          - name: updated_at
+            description: Timestamp of last update
