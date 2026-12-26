@@ -1,0 +1,56 @@
+// =============================================================================
+// Centralized DAX Measures Library — Table: _Measures
+// Target Model: ANALYTICS.MARTS (fct_orders, dim_customers, dim_products, dim_date)
+// =============================================================================
+
+Gross Revenue =
+SUM ( fct_orders[total_order_value] )
+
+Delivered Revenue =
+CALCULATE (
+    [Gross Revenue],
+    fct_orders[status] = "DELIVERED"
+)
+
+Total Orders =
+SUM ( fct_orders[order_count] )
+
+Average Order Value =
+DIVIDE ( [Gross Revenue], [Total Orders], 0 )
+
+Active Customers =
+DISTINCTCOUNT ( fct_orders[customer_sk] )
+
+Gross Revenue PY =
+CALCULATE (
+    [Gross Revenue],
+    SAMEPERIODLASTYEAR ( dim_date[full_date] )
+)
+
+YoY Revenue Growth % =
+DIVIDE (
+    [Gross Revenue] - [Gross Revenue PY],
+    [Gross Revenue PY],
+    BLANK ()
+)
+
+Customer Retention Rate % =
+VAR CurrentPeriodCustomers =
+    CALCULATETABLE ( VALUES ( dim_customers[customer_id] ), fct_orders )
+VAR PriorPeriodCustomers =
+    CALCULATETABLE (
+        VALUES ( dim_customers[customer_id] ),
+        fct_orders,
+        SAMEPERIODLASTYEAR ( dim_date[full_date] )
+    )
+VAR RetainedCustomers =
+    COUNTROWS ( INTERSECT ( CurrentPeriodCustomers, PriorPeriodCustomers ) )
+RETURN
+    DIVIDE ( RetainedCustomers, COUNTROWS ( PriorPeriodCustomers ), BLANK () )
+
+Platinum Tier Revenue Share % =
+DIVIDE (
+    CALCULATE ( [Gross Revenue], dim_customers[loyalty_tier] = "PLATINUM" ),
+    [Gross Revenue],
+    0
+)

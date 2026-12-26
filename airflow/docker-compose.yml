@@ -1,53 +1,86 @@
 version: '3.8'
 
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.8.4-python3.11
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'True'
+    _PIP_ADDITIONAL_REQUIREMENTS: 'snowflake-connector-python>=3.7.0'
+    SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+    SNOWFLAKE_USER: ${SNOWFLAKE_USER:-AIRFLOW_USER}
+    SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD:-}
+    SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-INGESTION_WH}
+    SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-RAW}
+    SNOWFLAKE_SCHEMA: ${SNOWFLAKE_SCHEMA:-ECOMMERCE}
+    SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE:-LOADER_ROLE}
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   postgres:
-    image: postgres:13
+    image: postgres:15
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
       POSTGRES_DB: airflow
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
 
-  mongo:
-    image: mongo:4.4
-    volumes:
-      - mongo_data:/data/db
-
-  redis:
-    image: redis:6
-    ports:
-      - "6379:6379"
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username "${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email "${AIRFLOW_ADMIN_EMAIL:-admin@example.com}" || true
+    restart: "no"
 
   airflow-webserver:
-    image: apache/airflow:2.5.0-python3.9
+    <<: *airflow-common
+    command: webserver
     restart: always
-    environment:
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql://airflow:airflow@postgres/airflow
-      - AIRFLOW__REDIS__REDIS_CONN=redis://redis:6379/0
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
-      - redis
-    volumes:
-      - ./dags:/opt/airflow/dags
-      - ./docker-compose airflow
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   airflow-scheduler:
-    image: apache/airflow:2.5.0-python3.9
+    <<: *airflow-common
     command: scheduler
     restart: always
-    environment:
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql://airflow:airflow@postgres/airflow
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
-  mongo_data:

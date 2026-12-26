@@ -3,25 +3,70 @@ name: dbt-ci
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'dbt_project/**'
+      - '.github/workflows/ci-dbt.yml'
 
 jobs:
   dbt-build-test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt_project
     env:
-      CI_PR_SCHEMA: "ci_PR_${{ github.event.pull_request.number }}"
+      CI_PR_SCHEMA: "CI_PR_${{ github.event.pull_request.number }}"
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE || 'TRANSFORMER_ROLE' }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE || 'TRANSFORM_WH' }}
+      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE || 'ANALYTICS' }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install sqlfluff dbt-snowflake
-      - run: |
-          cd dbt_project
-          # Create ephemeral CI PR schema
-          export DBT_TARGET="${CI_PR_SCHEMA}"
-          dbt init
-          dbt seed
-          dbt deps
-      - run: sqlfluff lint models/ --dialect snowflake
-      - run: dbt build --target "${CI_PR_SCHEMA}"
-      - run: dbt test --target "${CI_PR_SCHEMA}"
+
+      - name: Install dbt and SQLFluff
+        run: pip install --upgrade pip dbt-snowflake sqlfluff sqlfluff-templater-dbt
+
+      - name: Configure dbt profile
+        id: profile
+        run: |
+          mkdir -p ~/.dbt
+          cat <<'EOF' > ~/.dbt/profiles.yml
+          modern_elt_pipeline:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+                user: "{{ env_var('SNOWFLAKE_USER') }}"
+                password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+                role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER_ROLE') }}"
+                warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'TRANSFORM_WH') }}"
+                database: "{{ env_var('SNOWFLAKE_DATABASE', 'ANALYTICS') }}"
+                schema: "{{ env_var('CI_PR_SCHEMA') }}"
+                threads: 4
+                client_session_keep_alive: false
+          EOF
+
+      - name: Install dbt packages
+        run: dbt deps --target ci
+
+      - name: Lint SQL models with SQLFluff
+        run: sqlfluff lint models/ snapshots/ tests/ --dialect snowflake
+
+      - name: Create ephemeral PR schema
+        run: dbt run-operation create_ci_schema --args "{schema_name: $CI_PR_SCHEMA}" --target ci
+
+      - name: Run SCD Type 2 snapshots
+        run: dbt snapshot --target ci
+
+      - name: Build models and run data-quality tests
+        run: dbt build --target ci
+
+      - name: Drop ephemeral PR schema
+        if: always() && steps.profile.outcome == 'success'
+        run: dbt run-operation drop_ci_schema --args "{schema_name: $CI_PR_SCHEMA}" --target ci

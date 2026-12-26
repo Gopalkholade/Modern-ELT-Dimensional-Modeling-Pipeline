@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: SCD Type 2 customer dimension tracking loyalty tier and region history.
+    columns:
+      - name: customer_sk
+        description: Surrogate key hashed from customer_id and effective_start_date.
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+      - name: customer_email
+        tests:
+          - not_null
+      - name: loyalty_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
+      - name: region
+        tests:
+          - not_null
+      - name: effective_start_date
+        tests:
+          - not_null
+      - name: effective_end_date
+        tests:
+          - not_null
+      - name: is_current
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: Conformed product dimension table.
+    columns:
+      - name: product_sk
+        tests:
+          - unique
+          - not_null
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+      - name: unit_price
+        tests:
+          - not_null
+
+  - name: dim_date
+    description: Conformed calendar date dimension (2020-01-01 through 2030-12-31).
+    columns:
+      - name: date_key
+        description: Integer surrogate date key in YYYYMMDD format.
+        tests:
+          - unique
+          - not_null
+      - name: date_id
+        tests:
+          - unique
+          - not_null
+      - name: full_date
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_orders
+    description: Order fact table with point-in-time SCD Type 2 customer joins.
+    columns:
+      - name: order_sk
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_sk
+      - name: product_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_sk
+      - name: order_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['PENDING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+      - name: total_order_value
+        tests:
+          - not_null
+      - name: order_count
+        tests:
+          - not_null

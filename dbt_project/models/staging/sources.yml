@@ -4,31 +4,61 @@ sources:
   - name: raw_ecommerce
     database: RAW
     schema: ECOMMERCE
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: hour}
+      error_after: {count: 6, period: hour}
     tables:
       - name: raw_orders
+        description: Immutable CDC event log for ecommerce orders.
         columns:
           - name: order_id
-            description: Unique order identifier
+            description: Natural order identifier.
           - name: customer_id
-            description: Unique customer identifier
+            description: Natural customer identifier.
+          - name: product_id
+            description: Natural product identifier.
           - name: status
-            description: Order status (PENDING, SHIPPED, DELIVERED)
+            description: Order status (PENDING, SHIPPED, DELIVERED, CANCELLED).
           - name: order_total
-            description: Total order amount
+            description: Total order monetary amount.
           - name: cdc_action
-            description: CDC action type (INSERT, UPDATE, DELETE)
+            description: CDC action type (INSERT, UPDATE, DELETE).
           - name: updated_at
-            description: Timestamp of last update
+            description: Source event timestamp.
+          - name: _loaded_at
+            description: Ingestion load timestamp in UTC.
 
       - name: raw_customers
+        description: Raw customer master records with change timestamps.
         columns:
           - name: customer_id
-            description: Unique customer identifier
+            description: Natural customer identifier.
           - name: email
-            description: Customer email address
+            description: Customer email address.
           - name: loyalty_tier
-            description: Customer loyalty tier (BRONZE, SILVER, GOLD, PLATINUM)
+            description: Customer loyalty tier (BRONZE, SILVER, GOLD, PLATINUM).
           - name: region
-            description: Customer region
+            description: Geographic region code (e.g., NORTH, SOUTH, EAST, WEST).
           - name: updated_at
-            description: Timestamp of last update
+            description: Source update timestamp.
+          - name: _loaded_at
+            description: Ingestion load timestamp in UTC.
+
+      - name: raw_products
+        description: Raw product catalog records.
+        columns:
+          - name: product_id
+            description: Natural product identifier.
+          - name: product_name
+            description: Display name of the product.
+          - name: category
+            description: Product category classification.
+          - name: unit_price
+            description: Current list unit price.
+          - name: is_active
+            description: Whether the product is active in the catalog.
+          - name: updated_at
+            description: Source update timestamp.
+          - name: _loaded_at
+            description: Ingestion load timestamp in UTC.
