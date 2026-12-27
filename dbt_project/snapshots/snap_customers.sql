@@ -10,12 +10,12 @@
     )
 }}
 
-select
-    customer_id,
-    customer_email,
-    loyalty_tier,
-    region,
-    updated_at
-from {{ ref('stg_customers') }}
+    select
+        customer_id,
+        customer_email,
+        loyalty_tier,
+        region,
+        updated_at
+    from {{ ref('stg_customers') }}
 
 {% endsnapshot %}
