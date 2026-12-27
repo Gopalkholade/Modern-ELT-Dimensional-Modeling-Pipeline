@@ -61,10 +61,7 @@ jobs:
       - name: Create ephemeral PR schema
         run: dbt run-operation create_ci_schema --args "{schema_name: $CI_PR_SCHEMA}" --target ci
 
-      - name: Run SCD Type 2 snapshots
-        run: dbt snapshot --target ci
-
-      - name: Build models and run data-quality tests
+      - name: Build models, snapshots, and run data-quality tests
         run: dbt build --target ci
 
       - name: Drop ephemeral PR schema

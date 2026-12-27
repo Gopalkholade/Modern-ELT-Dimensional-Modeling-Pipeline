@@ -85,6 +85,7 @@ DEFAULT_ARGS = {
     schedule="@hourly",
     start_date=datetime(2024, 1, 1, tzinfo=timezone.utc),
     catchup=False,
+    max_active_runs=1,
     default_args=DEFAULT_ARGS,
     tags=["elt", "cdc", "snowflake"],
 )

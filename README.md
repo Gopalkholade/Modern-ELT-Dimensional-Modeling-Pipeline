@@ -43,7 +43,6 @@ An enterprise-grade ELT pipeline demonstrating:
      ```bash
      cd dbt_project
      dbt deps
-     dbt snapshot
      dbt build
      ```
 4. **CI/CD**: Configure GitHub Actions repository secrets (`SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_ROLE`, `SNOWFLAKE_WAREHOUSE`). Pull requests touching `dbt_project/**` run `.github/workflows/ci-dbt.yml`.
@@ -97,9 +96,9 @@ modern-elt-pipeline/
 │   ├── dax_measures.dax
 │   ├── rls_roles.md
 │   ├── pbix/
-│   │   └── .gitkeep               # Place modern_retail_sales.pbix here (Git LFS)
+│   │   └── modern_retail_sales.pbix  # Power BI semantic model (Git LFS)
 │   └── assets/
-│       └── .gitkeep               # Place executive_overview.png here
+│       └── executive_overview.png    # Exported executive dashboard screenshot
 └── README.md
 ```
 
@@ -108,4 +107,8 @@ modern-elt-pipeline/
 - **M1 (Weeks 1–2):** Snowflake RBAC/DDL, Dockerized Airflow, incremental CDC ingestion DAG
 - **M2 (Weeks 3–4):** dbt Core staging contracts, intermediate CDC deduplication, Kimball star-schema marts (`dim_customers`, `dim_products`, `dim_date`, `fct_orders`)
 - **M3 (Week 5):** SCD Type 2 snapshots + GitHub Actions CI data-quality gates with ephemeral PR schemas
-- **M4 (Week 6):** Power BI dashboard (`.pbix`), DAX `_Measures` library, RLS roles, exported PNG screenshots *(templates ready; `.pbix` and PNG exports must be generated in Power BI Desktop against your warehouse)*
+- **M4 (Week 6):** Power BI dashboard (`.pbix`, Git LFS), DAX `_Measures` library, 4 RLS roles, and exported PNG screenshot (`bi/assets/executive_overview.png`)
+
+## Executive Overview Dashboard
+
+![Modern Retail Sales — Executive Overview](bi/assets/executive_overview.png)
