@@ -59,11 +59,13 @@ jobs:
         run: sqlfluff lint models/ snapshots/ tests/ --dialect snowflake
 
       - name: Create ephemeral PR schema
-        run: dbt run-operation create_ci_schema --args "{schema_name: $CI_PR_SCHEMA}" --target ci
+        run: |
+          dbt run-operation create_ci_schema --args "{schema_name: ${CI_PR_SCHEMA}}" --target ci
 
       - name: Build models, snapshots, and run data-quality tests
         run: dbt build --target ci
 
       - name: Drop ephemeral PR schema
         if: always() && steps.profile.outcome == 'success'
-        run: dbt run-operation drop_ci_schema --args "{schema_name: $CI_PR_SCHEMA}" --target ci
+        run: |
+          dbt run-operation drop_ci_schema --args "{schema_name: ${CI_PR_SCHEMA}}" --target ci
