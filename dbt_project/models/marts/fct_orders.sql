@@ -22,9 +22,10 @@ select
     o.updated_at as last_updated
 from orders as o
 left join {{ ref('dim_customers') }} as c
-    on o.customer_id = c.customer_id
-    and o.updated_at >= c.effective_start_date
-    and o.updated_at < c.effective_end_date
+    on
+        o.customer_id = c.customer_id
+        and o.updated_at >= c.effective_start_date
+        and o.updated_at < c.effective_end_date
 left join {{ ref('dim_products') }} as p
     on o.product_id = p.product_id
 left join {{ ref('dim_date') }} as d
